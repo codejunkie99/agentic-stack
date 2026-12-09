@@ -20,6 +20,7 @@ MINIMAX_REGIONS = {
 # Explicit AGENT_MODEL / model overrides are passed through for saved or custom IDs.
 MINIMAX_MODELS = {
     "MiniMax-M3.1-Flash": {"context_window": 1000000},
+    "MiniMax-M4": {"context_window": 1000000},
     "MiniMax-M3": {"context_window": 1000000},
 }
 MINIMAX_DEFAULT_MODEL = "MiniMax-M3.1-Flash"

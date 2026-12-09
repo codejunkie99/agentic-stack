@@ -77,9 +77,10 @@ class MiniMaxProviderTest(unittest.TestCase):
             llm.MINIMAX_REGIONS["cn_zh"]["anthropic_base_url"],
             "https://api.minimaxi.com/anthropic",
         )
-        self.assertEqual(list(llm.MINIMAX_MODELS), ["MiniMax-M3.1-Flash", "MiniMax-M3"])
+        self.assertEqual(list(llm.MINIMAX_MODELS), ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"])
         self.assertEqual(llm.MINIMAX_MODELS["MiniMax-M3"]["context_window"], 1000000)
         self.assertEqual(llm.MINIMAX_MODELS["MiniMax-M3.1-Flash"]["context_window"], 1000000)
+        self.assertEqual(llm.MINIMAX_MODELS["MiniMax-M4"]["context_window"], 1000000)
         self.assertEqual(llm.MINIMAX_DEFAULT_MODEL, "MiniMax-M3.1-Flash")
 
     def test_llm_available_requires_minimax_key(self):
@@ -127,6 +128,18 @@ class MiniMaxProviderTest(unittest.TestCase):
             llm.call_model("sys", "hi")
         _, kwargs = rec.calls[0]
         self.assertEqual(kwargs["model"], "MiniMax-M3.1-Flash")
+
+    def test_m4_override_reaches_both_native_clients(self):
+        os.environ["AGENT_PROVIDER"] = "minimax"
+        os.environ["MINIMAX_API_KEY"] = "stub-key"
+        for wire, client in [("openai", "OpenAI"), ("anthropic", "Anthropic")]:
+            with self.subTest(wire=wire):
+                os.environ["AGENT_MINIMAX_WIRE"] = wire
+                rec = _Recorder()
+                with mock.patch.dict(sys.modules, {wire: _NS(**{client: rec.factory()})}):
+                    result = llm.call_model("sys", "hi", model="MiniMax-M4")
+                self.assertEqual(rec.calls[0][1]["model"], "MiniMax-M4")
+                self.assertEqual(result, f"ok-{wire}")
 
     def test_unknown_region_raises(self):
         os.environ["AGENT_PROVIDER"] = "minimax"

@@ -40,7 +40,7 @@ export MINIMAX_API_KEY=...
 ```
 
 MiniMax defaults to `MiniMax-M3.1-Flash` when `AGENT_MODEL` is unset or empty;
-`MiniMax-M3` is the other current choice. Explicit `AGENT_MODEL` values and
+`MiniMax-M4` and `MiniMax-M3` are also available. Explicit `AGENT_MODEL` values and
 `call_model(..., model=...)` overrides are preserved, including legacy or custom
 IDs (availability is determined by the API). A call's `model` override takes
 precedence over `AGENT_MODEL`.
