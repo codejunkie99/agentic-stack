@@ -27,7 +27,7 @@ BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(BASE, "harness"))
 sys.path.insert(0, os.path.join(BASE, "memory"))
 from text import word_set  # noqa: E402
-from render_lessons import superseded_by_map  # noqa: E402
+from render_lessons import md_unescape, superseded_by_map  # noqa: E402
 
 LESSONS_JSONL = os.path.join(BASE, "memory/semantic/lessons.jsonl")
 LESSONS_MD = os.path.join(BASE, "memory/semantic/LESSONS.md")
@@ -122,6 +122,7 @@ def _load_markdown_fallback():
             continue
         if claim.startswith("~~") and claim.endswith("~~"):
             continue
+        claim = md_unescape(claim)
         if claim:
             out.append({
                 "id": None,
