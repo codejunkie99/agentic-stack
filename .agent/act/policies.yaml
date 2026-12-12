@@ -1,0 +1,23 @@
+allowed_actions:
+  - id: rerun_failed_tests
+    loop: daily-triage
+    trigger: cron:hourly
+    permission_class: low
+    requires_human_approval: false
+    ttl: 7d
+    budget: { max_tokens: 2000, max_seconds: 120, max_runs_per_day: 24 }
+  - id: propose_skill_rewrite
+    loop: skill-critic
+    trigger: on_failure:>=3_in_14d
+    permission_class: medium
+    requires_human_approval: true
+    ttl: 7d
+    budget: { max_tokens: 4000, max_seconds: 180, max_runs_per_day: 6 }
+disallowed:
+  - any_network_call_outside_allowlist
+  - any_write_outside: [.agent/act/proposals, .agent/memory/episodic]
+network_allowlist:
+  - "api.github.com"
+sandbox:
+  kind: local
+  spec: { report_only: true }
