@@ -152,10 +152,15 @@ def list_checkpoints(target_root: Path) -> list[dict]:
     return checkpoints
 
 
-def append_event(target_root: Path, payload: dict) -> None:
+def whitelist_fields(payload: dict, allowed: set[str] | frozenset[str]) -> dict:
+    """Return a shallow copy containing only whitelisted metadata keys."""
     if not isinstance(payload, dict):
         raise CheckpointError("event payload must be an object")
-    event = {key: payload[key] for key in EVENT_FIELDS if key in payload}
+    return {key: payload[key] for key in allowed if key in payload}
+
+
+def append_event(target_root: Path, payload: dict) -> None:
+    event = whitelist_fields(payload, EVENT_FIELDS)
     if "run_id" in event:
         _run_id(event["run_id"])
     text = _json_text(event, "event")
