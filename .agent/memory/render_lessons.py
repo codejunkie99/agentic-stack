@@ -115,8 +115,57 @@ def load_lessons(semantic_dir):
     return out
 
 
+def _transform_outside_code_spans(text, fn):
+    """Apply fn to markdown text segments outside inline backtick code spans."""
+    parts = []
+    i = 0
+    n = len(text)
+    plain_start = 0
+    while i < n:
+        if text[i] != "`":
+            i += 1
+            continue
+        tick_end = i
+        while tick_end < n and text[tick_end] == "`":
+            tick_end += 1
+        delim = text[i:tick_end]
+        close = text.find(delim, tick_end)
+        while close != -1:
+            after = close + len(delim)
+            before_ok = close == 0 or text[close - 1] != "`"
+            after_ok = after == n or text[after] != "`"
+            if before_ok and after_ok:
+                break
+            close = text.find(delim, close + 1)
+        if close == -1:
+            i = tick_end
+            continue
+        if plain_start < i:
+            parts.append(fn(text[plain_start:i]))
+        parts.append(text[i:close + len(delim)])
+        i = close + len(delim)
+        plain_start = i
+    if plain_start < n:
+        parts.append(fn(text[plain_start:]))
+    return "".join(parts)
+
+
+def md_escape(text):
+    """Escape &, <, > outside inline backtick code spans for safe Markdown."""
+    def _esc(seg):
+        return seg.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return _transform_outside_code_spans(str(text), _esc)
+
+
+def md_unescape(text):
+    """Inverse of md_escape: restore &lt;, &gt;, &amp; outside code spans."""
+    def _unesc(seg):
+        return seg.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+    return _transform_outside_code_spans(str(text), _unesc)
+
+
 def _bullet_for(lesson, superseded_by):
-    claim = lesson.get("claim", "")
+    claim = md_escape(lesson.get("claim", ""))
     conf = lesson.get("confidence", "?")
     status = lesson.get("status", "accepted")
     ev = lesson.get("evidence_ids", [])
@@ -203,6 +252,7 @@ def migrate_legacy_bullets(semantic_dir):
         # Strip provisional prefix if present
         if text.startswith("[PROVISIONAL]"):
             text = text[len("[PROVISIONAL]"):].strip()
+        text = md_unescape(text).strip()
         if text:
             bullets.append(text)
 
